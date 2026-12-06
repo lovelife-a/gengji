@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f6ff">
+  <meta name="description" content="查梗的意思和出处，或用一句白话找到适合的网络用语。">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="梗迹 · 查梗与找梗">
+  <meta property="og:description" content="查网络流行语的意思、出处和相关视频，也可以按想表达的意思找梗。">
+  <title>梗迹 · 查梗与找梗</title>
+  <link rel="icon" href="/favicon.ico?v=1" sizes="16x16 32x32 48x48" type="image/x-icon">
+  <link rel="stylesheet" href="/style.css?v=share">
+  <script type="module" src="/app.js?v=share"></script>
+</head>
+<body>
+  <header class="header">
+    <div class="shell header-inner">
+      <a class="brand" href="/" aria-label="梗迹首页"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>梗迹</a>
+      <nav aria-label="主导航"><a href="#updates">时间轴</a><a href="#archive">逛梗库</a><button type="button" data-method>判定方法</button><button type="button" id="share-home" class="nav-share">分享</button></nav>
+    </div>
+  </header>
+  <main class="shell">
+    <section class="hero" aria-labelledby="title">
+      <div class="hero-art" aria-hidden="true">
+        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit orbit-three"></div>
+        <div class="signal"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <span class="spark spark-one">✦</span><span class="spark spark-two">✧</span><span class="spark spark-three">✦</span>
+      </div>
+      <div class="hero-content">
+        <p class="eyebrow"><span></span> 网络流行语词库</p>
+        <h1 id="title">看懂别人的梗，<br class="mobile-break">找到自己的梗<span>。</span></h1>
+        <p class="lead">贴一段刷到的评论查意思，或说一句你想表达的白话。</p>
+        <form id="lookup">
+          <div class="mode-switch" aria-label="查询方式">
+            <button type="button" data-mode="lookup" aria-pressed="true">查梗的意思</button>
+            <button type="button" data-mode="recommend" aria-pressed="false">按意思找梗</button>
+          </div>
+          <label class="sr-only" id="query-label" for="query">梗或评论原文</label>
+          <div class="search-box">
+            <span class="magnify" aria-hidden="true"></span>
+            <input id="query" name="query" placeholder="比如：哎哟你干嘛" maxlength="240" required>
+            <button id="search-submit" type="submit">查一下</button>
+          </div>
+          <div id="quick" class="quick"><span>试试看</span></div>
+          <div class="lookup-options">
+            <label id="ai-option" class="ai-option" hidden><input id="ai-enabled" type="checkbox"><span id="ai-label">用 AI 解读语气（文本发给 DeepSeek）</span></label>
+            <label id="learn-option" class="ai-option"><input id="learn-enabled" type="checkbox"> 把未收录的短关键词加入补词候选</label>
+            <div id="recommend-sentiment-group" class="recommend-sentiment" hidden>
+              <label for="recommend-sentiment">感情色彩</label>
+              <span class="select-wrap"><select id="recommend-sentiment"><option value="all">不限</option></select></span>
+            </div>
+          </div>
+          <p id="bilibili-note" class="search-note">词库查不到短关键词时，会请求 B 站搜索公开视频。直连失败或没有匹配结果时，通过 DeepSeek 公开索引补查。</p>
+        </form>
+      </div>
+    </section>
+    <p id="feedback" class="feedback" aria-live="polite"></p>
+    <section id="results" aria-label="查询结果" hidden></section>
+    <section class="updates" id="updates" aria-labelledby="updates-title">
+      <div class="section-heading">
+        <div><h2 id="updates-title">流行时间轴</h2><p>查看词条用例和跨平台公开线索。</p></div>
+        <button type="button" id="start-submission" class="small-button">投稿新梗</button>
+      </div>
+      <div class="update-toolbar">
+        <p id="update-status" class="update-status" aria-live="polite">正在读取更新状态…</p>
+        <div class="source-picker">
+          <label for="update-range">时间范围</label>
+          <span class="select-wrap"><select id="update-range"></select></span>
+        </div>
+        <div class="source-picker">
+          <label for="update-platform">来源</label>
+          <span class="select-wrap"><select id="update-platform"><option value="">全部来源</option></select></span>
+        </div>
+      </div>
+      <div class="timeline-layout">
+        <div>
+          <p class="source-meta" id="timeline-summary" aria-live="polite"></p>
+          <div id="update-cards" class="time-records"></div>
+          <button id="more-time-records" class="small-button" type="button" hidden>显示更多时间记录</button>
+        </div>
+        <aside class="popular-searches" aria-labelledby="search-ranking-title">
+          <h3 id="search-ranking-title">站内搜索排行</h3>
+          <p class="source-meta" id="ranking-period"></p>
+          <ol id="search-ranking"></ol>
+          <p id="ranking-empty" class="source-meta">这个时间段还没有计入搜索。</p>
+        </aside>
+      </div>
+    </section>
+    <section id="archive" class="archive" aria-labelledby="archive-title">
+      <div class="section-heading">
+        <div><h2 id="archive-title">梗迹词库</h2><p id="catalog-description">查看来源和流行阶段。</p></div>
+        <span id="count" class="count" aria-live="polite"></span>
+      </div>
+      <div class="filter-groups">
+        <label class="popular-option"><input type="checkbox" id="popular-only"> 只看热门精选</label>
+        <div class="filter-row" role="group" aria-labelledby="phase-filter-label">
+          <span id="phase-filter-label">流行阶段</span><div id="filters" class="filters"></div>
+        </div>
+        <div class="filter-row" role="group" aria-labelledby="sentiment-filter-label">
+          <span id="sentiment-filter-label">感情色彩</span><div id="sentiment-filters" class="filters"></div>
+        </div>
+        <div id="discovery-period" class="source-picker" hidden>
+          <label for="discovery-days">近期用例</label>
+          <span class="select-wrap"><select id="discovery-days"><option value="30">近 30 天</option><option value="7">近 7 天</option></select></span>
+        </div>
+      </div>
+      <details id="phase-help" class="phase-help">
+        <summary>「热度未定」和「近期发现」怎么分？</summary>
+        <dl id="phase-quick-guide"></dl>
+      </details>
+      <div id="cards" class="cards"></div>
+      <div class="more"><button class="small-button" id="load-more" type="button" hidden>显示更多词条</button></div>
+    </section>
+  </main>
+  <footer class="shell footer">
+    <span>部分释义来自 <a href="https://github.com/re-skylar/chinese-meme-dict" target="_blank" rel="noopener noreferrer">chinese-meme-dict</a>，sky、楠，<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></span>
+    <div class="footer-actions"><a id="review-link" href="/review" hidden>补词审核</a><button type="button" data-method>样本与来源说明</button></div>
+  </footer>
+  <dialog id="method">
+    <div class="dialog-head"><h2>怎么判断一个梗还火不火？</h2><form method="dialog"><button type="submit">关闭</button></form></div>
+    <p>已核验样本的观察窗口为 <strong id="sample-window"></strong>。近期发现独立更新，采用近 30 天公开索引。</p>
+    <dl id="method-list"></dl>
+    <p>褒义常用于夸赞、鼓励或祝福，贬义常用于批评、讽刺或表达不满。中性包含描述性用法，以及省略上下文时褒贬不明的词。开放词库的标签按释义和语义线索估计，具体句子中的反讽和自嘲还要结合语境。</p>
+    <p>热门精选优先整理平台盘点中出现的词、近期有公开用例的词，以及读者反馈漏查的常用词。</p>
+    <p>近期公开线索展示原页和搜索服务提供的日期，平台有时会要求登录。索引标注的日期可能是更新时间。判断用法时，请结合原页上下文。开放词库释义采用 CC BY 4.0。</p>
+    <p>站内排行统计提交查询时精确匹配的词条。勾选补词后，未匹配的短关键词也会计入候选。系统不保存你粘贴的整段评论。时间只精确到年或月的来源，按已知精度展示。</p>
+  </dialog>
+  <dialog id="submission-dialog">
+    <div class="dialog-head"><h2>投稿新梗或用例</h2><form method="dialog"><button type="submit">关闭</button></form></div>
+    <p>一条可核实的公开帖子、视频或报道即可提交审核。审核通过后，词条就能在词库搜到。</p>
+    <form id="submission-form" class="editor-form">
+      <label>梗或短语<input name="term" required maxlength="24" autocomplete="off"></label>
+      <label>公开出处链接<input name="url" type="url" required maxlength="1400" placeholder="https://…"></label>
+      <label>意思或用法（选填）<textarea name="note" rows="3" maxlength="280"></textarea></label>
+      <button type="submit" class="primary-action">提交投稿</button>
+    </form>
+    <p id="submission-status" aria-live="polite"></p>
+    <p id="submission-receipt" hidden>保存<a id="submission-receipt-link" href="/">投稿回执链接</a>查询进度。审核完成后，回执保留 90 天。</p>
+  </dialog>
+  <dialog id="share-dialog" aria-labelledby="share-title">
+    <div class="dialog-head"><h2 id="share-title">分享梗迹</h2><form method="dialog"><button type="submit">关闭</button></form></div>
+    <p id="share-local" class="reason" hidden>这是本机或局域网地址。发给外网的朋友时，请从公网版复制体验链接。</p>
+    <div class="editor-form">
+      <label>体验链接<input type="url" id="share-url" readonly></label>
+      <div class="share-actions">
+        <button type="button" class="primary-action" id="share-wechat">复制微信分享文案</button>
+        <button type="button" class="small-button" id="copy-share-link">复制链接</button>
+        <a id="share-weibo" hidden target="_blank" rel="noopener noreferrer">分享到微博</a>
+        <button type="button" id="share-system" class="small-button" hidden>系统分享</button>
+      </div>
+      <p class="reason" id="share-wechat-help">在微信粘贴文案发给朋友。在微信内打开页面时，也可用右上角菜单转发。</p>
+      <textarea id="share-selection" aria-label="手动复制内容" rows="4" readonly hidden></textarea>
+      <p id="share-status" role="status"></p>
+    </div>
+  </dialog>
+</body>
+</html>

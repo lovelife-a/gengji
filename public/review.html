@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>梗迹 · 补词审核</title>
+  <link rel="icon" href="/favicon.ico?v=1" sizes="16x16 32x32 48x48" type="image/x-icon">
+  <link rel="stylesheet" href="/style.css?v=timeline">
+  <script type="module" src="/review.js"></script>
+</head>
+<body>
+  <header class="header"><div class="shell header-inner">
+    <a class="brand" href="/">梗迹</a>
+    <nav aria-label="审核导航"><a href="/">返回词库</a></nav>
+  </div></header>
+  <main class="shell review-layout">
+    <section aria-labelledby="queue-title">
+      <div class="section-heading"><div>
+        <h2 id="queue-title">补词审核</h2>
+        <p>按近 30 天查词需求与投稿排序。</p>
+      </div><div class="review-actions">
+        <button id="reload-queue" class="small-button" type="button">刷新</button>
+        <button id="review-logout" class="small-button" type="button" hidden>退出审核</button>
+      </div></div>
+      <form id="review-login" class="editor-form" hidden>
+        <label>审核口令<input type="password" name="token" required aria-describedby="review-token-hint" autocomplete="current-password" spellcheck="false"></label>
+        <p id="review-token-hint" class="reason">在 <a href="https://railway.com/project/06dac20b-50d0-4201-84e9-96b6b7b2476b/service/78189cbd-4f8b-4638-ac5b-6037361fcc86" target="_blank" rel="noopener noreferrer">Railway 的 gengji 服务</a>打开 Variables，查看 <code>GENGJI_REVIEW_TOKEN</code>。</p>
+        <label id="remember-review"><input type="checkbox" name="remember"> 在此浏览器保持登录 30 天</label>
+        <button class="primary-action" type="submit">打开审核队列</button>
+      </form>
+      <p id="queue-status" class="update-status" aria-live="polite"></p>
+      <div id="review-queue" class="review-queue"></div>
+    </section>
+    <section id="review-detail" class="result" aria-labelledby="review-title" hidden>
+      <h2 id="review-title">核验词条</h2>
+      <div id="review-sources" class="sources"></div>
+      <div class="result-actions">
+        <button id="search-review" class="small-button" type="button">查公开用例</button>
+      </div>
+      <div id="review-examples" class="sources" hidden></div>
+      <form id="review-form" class="editor-form">
+        <label>词条<input name="term" readonly required></label>
+        <label>核验后的释义<textarea name="gloss" required rows="3" maxlength="200"></textarea></label>
+        <label>出处链接<input type="url" name="url" required maxlength="1400"></label>
+        <label>出处标题（选填）<input name="title" maxlength="120"></label>
+        <label>来源日期（选填，年、年月或年月日）<input name="when" placeholder="2026-12-05" maxlength="10"></label>
+        <div class="result-actions">
+          <button class="primary-action" type="submit">核验后收录</button>
+          <button id="dismiss-candidate" class="small-button" type="button">移出候选</button>
+        </div>
+        <p id="review-status" aria-live="polite"></p>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

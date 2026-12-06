@@ -1,0 +1,7 @@
+.env
+.env.*
+!.env.example
+node_modules/
+.gengji/
+/参赛材料/
+/梗迹产品说明计划书.docx
