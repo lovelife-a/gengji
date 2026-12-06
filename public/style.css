@@ -171,6 +171,21 @@ h2 { font-size: 1.7rem; line-height: 1.25; letter-spacing: -.04em; }
 .ai-result p + p { margin-top: 8px; }
 .result-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px 0 0; }
 .result-actions .source-results { flex: 0 0 100%; }
+.result-actions a.small-button, .result-actions a.primary-action { text-decoration: none; }
+.evidence-summary { margin-top: 8px; }
+.detail-page { max-width: 860px; margin: 36px auto 56px; }
+.detail-page h1 { margin: 0 0 12px; font-size: clamp(1.7rem, 5vw, 2.6rem); overflow-wrap: anywhere; }
+.detail-page .badges { margin-bottom: 10px; }
+.meme-definition { font-size: 1.15rem; line-height: 1.65; }
+.detail-page .detail h2 { font-size: 1rem; margin: 0 0 6px; }
+.meme-evidence { margin-top: 24px; }
+.meme-evidence h2 { font-size: 1.14rem; margin: 0 0 8px; }
+.meme-evidence p { margin: 4px 0; }
+.meme-sources { list-style: none; padding-left: 0; }
+.meme-sources li { padding: 11px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.coverage-list { padding-left: 1.45rem; }
+.coverage-list li { padding: 9px 2px; border-bottom: 1px solid var(--line); }
+.coverage-list .source-meta { margin-left: .75rem; }
 .bilibili-results { margin-top: 18px; padding: 18px; border: 1px solid var(--line); border-radius: 18px; }
 .bilibili-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 18px; }
 .bilibili-heading h3, .bilibili-results .reason { margin: 0; }

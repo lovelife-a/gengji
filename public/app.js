@@ -1,6 +1,7 @@
-import { findTerms, phases, shortKeyword, snapshot, windowStart } from './lexicon.js?v=bilibili'
+import { findTerms, phases, shortKeyword, snapshot, windowStart } from './lexicon.js?v=evidence'
 import { sentiments } from './sentiment.js'
 import { isVideoLink, newestFirst, periods, withinPeriod } from './timeline.js'
+import { evidenceSummaryText, hasPermalink, memePath } from './evidence.js'
 
 const select = selector => document.querySelector(selector)
 const queryInput = select('#query')
@@ -132,8 +133,11 @@ function renderTerm(term, signal, recommendation, keyword) {
   if (term.topic) labels.append(element('span', 'topic', term.topic))
   article.append(
     labels, element('h2', '', term.term),
-    element('p', '', term.gloss), element('p', 'reason', term.reason)
+    element('p', '', term.gloss), element('p', 'reason', term.phase === 'retired' ? phases.retired.explanation : term.reason)
   )
+  const summary = element('p', 'source-meta evidence-summary', evidenceSummaryText(term.evidence))
+  summary.title = '只统计可定位的用例和传播记录。年度榜单、词典释义和淡出报道单列。'
+  article.append(summary)
   const notes = element('div', 'details')
   if (term.recommendation) notes.append(detail('为什么推荐', term.recommendation))
   if (term.tone) notes.append(detail('什么场合能用', term.tone))
@@ -154,8 +158,16 @@ function renderTerm(term, signal, recommendation, keyword) {
     }, 'small-button'), copied)
   }
   if (term.term.length <= 40) addSearch(actions, term.term, signal, 'examples')
-  if (!recommendation) actions.append(bilibiliLink(keyword || term.term),
-    button('分享这个梗', () => openShare(term.term), 'small-button'), button('投稿用例', () => openSubmission(term.term), 'small-button'))
+  if (hasPermalink(term)) {
+    const page = element('a', 'small-button', '词条独立页')
+    page.href = memePath(term.id)
+    actions.append(page)
+  }
+  if (!recommendation) {
+    addSearch(actions, term.term, signal, 'zhihu')
+    actions.append(bilibiliLink(keyword || term.term), button('分享这个梗', () => openShare(term.term, term.id), 'small-button'),
+      button('投稿用例', () => openSubmission(term.term), 'small-button'))
+  }
   if (actions.childElementCount) article.append(actions)
   return article
 }
@@ -223,7 +235,7 @@ function addSearch(container, query, signal, service) {
   const directSearch = examples ? [sourceLink('打开微博搜索', 'https://s.weibo.com/weibo?q=' + encoded)] :
     [sourceLink('打开知乎搜索', 'https://www.zhihu.com/search?type=content&q=' + encoded)]
   if (query.length > 40) return
-  if (!(examples ? capabilities.onlineSearch : capabilities.zhihu)) {
+  if (examples && !capabilities.onlineSearch) {
     container.append(...directSearch)
     return
   }
@@ -235,9 +247,14 @@ function addSearch(container, query, signal, service) {
     list.hidden = false
     list.replaceChildren(element('p', '', '正在搜索公开来源…'))
     try {
-      const { items, gloss } = await request('/api/' + service, query, signal)
+      const { items, gloss, via } = await request('/api/' + service, query, signal)
+      const zhihuStatus = {
+        official: '来自知乎官方搜索。页面日期可能是最后编辑时间。',
+        index: '来自公开索引或已收录资料。可打开知乎原页核对语境。',
+        saved: '来自已收录的知乎原页。'
+      }
       list.replaceChildren(element('p', '', items.length
-        ? examples ? '近 90 天的公开索引结果。部分页面日期是更新时间，请点开原页核对语境。' : '页面日期可能来自最后编辑时间，请结合原文判断。'
+        ? examples ? '近 90 天的公开索引结果。部分页面日期是更新时间，请点开原页核对语境。' : zhihuStatus[via]
         : '暂未返回可核对的近期结果。'), ...items.map(sourceRow))
       if (gloss) list.prepend(detail('根据公开线索解读', gloss))
       else if (explain && items.length) list.prepend(element('p', '', '找到了公开线索，现有材料仍不足以确认词义。'))
@@ -264,7 +281,7 @@ function setMode(next, focus = false) {
   select('#recommend-sentiment-group').hidden = !recommendation
   select('#learn-option').hidden = recommendation
   select('#bilibili-note').hidden = recommendation
-  const samples = recommendation ? ['又气又想笑', '想夸朋友厉害', '形容下班很疲惫'] : ['扎啤', '灭建国', '寿来', '厉娜体', '够童']
+  const samples = recommendation ? ['又气又想笑', '想夸朋友厉害', '想委婉地拒绝朋友借钱'] : ['夯爆了', 'YYDS', '斩杀线', '扎啤', '厉娜体']
   select('#quick').replaceChildren(element('span', '', '试试看'), ...samples.map(sample => button(sample, () => submit(sample, aiEnabled.checked, mode))))
   if (focus) queryInput.focus()
 }
@@ -290,6 +307,15 @@ function showEntries(entries, query, signal, recommendation, label) {
   results.append(empty)
 }
 
+function showReplyAdvice({ guidance, plainReply }) {
+  if (!guidance && !plainReply) return
+  const card = element('article', 'result')
+  card.append(element('h3', '', plainReply ? '这次可以直接说' : '这次怎么表达'))
+  if (plainReply) card.append(element('p', '', plainReply))
+  if (guidance) card.append(element('p', 'reason', guidance))
+  results.prepend(card)
+}
+
 async function submit(value, useAi = false, nextMode = 'lookup', record = false) {
   if (nextMode !== mode) setMode(nextMode)
   const query = value.trim()
@@ -309,25 +335,42 @@ async function submit(value, useAi = false, nextMode = 'lookup', record = false)
   feedback.textContent = ''
   results.scrollIntoView({ block: 'start' })
   let matches
+  let advice
   try {
     const stats = record ? '?record=1&learn=' + (select('#learn-enabled').checked ? '1' : '0') : ''
-    const { entries } = await request(recommendation ? '/api/recommend' + filter : '/api/lookup' + stats, query, signal)
-    matches = entries
+    const result = await request(recommendation ? '/api/recommend' + filter : '/api/lookup' + stats, query, signal)
+    matches = result.entries
+    if (result.guidance || result.plainReply) advice = result
     if (record && !recommendation && !signal.aborted) displayUpdates()
   } catch {
     if (signal.aborted) return
     matches = recommendation ? [] : findTerms(query)
   }
   if (signal.aborted) return
-  showEntries(matches, query, signal, recommendation, recommendation ? '按释义匹配到' : '找到词条')
-  if (!matches.length || !useAi) return
+  if (advice) {
+    results.replaceChildren()
+    showReplyAdvice(advice)
+    return
+  }
+  if (!recommendation || !useAi) showEntries(matches, query, signal, recommendation, recommendation ? '按释义匹配到' : '找到词条')
+  if (!useAi || (!matches.length && !recommendation)) return
   if (recommendation) {
+    results.replaceChildren(element('div', 'result', '正在结合对象和语气判断怎么表达…'))
     feedback.textContent = 'AI 正在筛选最贴切的用法…'
     try {
       const ranked = await request('/api/recommend-ai' + filter, query, signal)
-      if (!signal.aborted) showEntries(ranked.entries, query, signal, true, ranked.ranked ? 'AI 推荐' : '按释义匹配到')
+      if (signal.aborted) return
+      if (ranked.entries.length || (!ranked.guidance && !ranked.plainReply)) {
+        showEntries(ranked.entries, query, signal, true, ranked.ranked ? 'AI 推荐' : '按释义匹配到')
+      } else {
+        feedback.textContent = ''
+        results.replaceChildren()
+      }
+      showReplyAdvice(ranked)
     } catch {
-      if (!signal.aborted) feedback.textContent = 'AI 筛选暂不可用。下方为词库匹配结果。'
+      if (signal.aborted) return
+      showEntries(matches, query, signal, true, '按释义匹配到')
+      feedback.textContent = 'AI 筛选暂不可用。下方为词库匹配结果。'
     }
     return
   }
@@ -337,9 +380,14 @@ async function submit(value, useAi = false, nextMode = 'lookup', record = false)
   article.append(element('h3', '', 'AI 语境解读'), body)
   results.prepend(article)
   try {
-    const { interpretation, rewrite } = await request('/api/interpret', query, signal)
+    const { interpretation, rewrite, evidence } = await request('/api/interpret', query, signal)
     body.textContent = interpretation
     article.append(element('p', 'reason', '白话表达 · ' + rewrite))
+    if (evidence?.length) {
+      const list = element('div', 'sources')
+      list.append(...evidence.map(sourceRow))
+      article.append(element('h4', 'evidence-heading', '解读参考的公开资料'), list)
+    }
   } catch {
     if (!signal.aborted) body.textContent = 'AI 解读暂不可用。下方词义及证据仍可查看。'
   }
@@ -555,9 +603,10 @@ const shareStatus = select('#share-status')
 const shareSelection = select('#share-selection')
 let sharePayload
 
-function openShare(term = '') {
-  const url = new URL('/', location.origin)
-  if (term) url.searchParams.set('term', term)
+function openShare(term = '', id = '') {
+  const canonical = id && hasPermalink({ id })
+  const url = new URL(canonical ? memePath(id) : '/', location.origin)
+  if (term && !canonical) url.searchParams.set('term', term)
   const title = term ? '梗迹 · 查「' + term + '」' : '梗迹 · 查梗与找梗'
   const text = term ? '在梗迹查「' + term + '」，看看这个梗是什么意思。' :
     '我做了个叫梗迹的查梗工具，想请你试一下。哪些梗没搜到、哪些地方不好用，欢迎在微信回我。'

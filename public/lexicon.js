@@ -3,6 +3,7 @@ import { videoTerms } from './video-terms.js'
 import { classifySentiment } from './sentiment.js'
 import { popularTerms } from './popular.js'
 import { recentTerms, recentUseByTerm } from './recent-terms.js'
+import { trendTerms } from './trend-terms.js'
 
 export const snapshot = '2026-12-05'
 export const windowStart = '2025-12-05'
@@ -32,7 +33,7 @@ export const phases = {
   lasting: { title: '老梗仍在用', explanation: '有更早的记录，观察窗口内仍找得到实际用例。' },
   archive: { title: '已显年代感', explanation: '有历史热度和淡出报道，当前样本缺少近期用例。' },
   uncertain: { title: '热度未定', explanation: '词库已有释义或历史记录，近期用例还不足以判断现在流不流行。' },
-  retired: { title: '历史归档', explanation: '最新的已核实日期超过三年，近一年站内有效查词少于三次。站内记录不足一年时，只归档已有淡出依据的词。归档词可按原词搜索。' }
+  retired: { title: '历史归档', explanation: '已久未补充新记录，且近期站内很少有人查。归档词可按原词搜索。归档状态只影响本站词库的展示。' }
 }
 
 const featured = [
@@ -137,6 +138,7 @@ const priorityTerms = new Set([
 ])
 
 export const terms = [
+  ...trendTerms,
   ...recentTerms,
   ...popularTerms,
   ...featured,

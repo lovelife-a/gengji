@@ -237,11 +237,11 @@ const extraEvidence = {
   栓Q: { phase: 'lasting', record: militaryVideo('栓Q') },
   绝绝子: { phase: 'lasting', record: militaryVideo('绝绝子') },
   YYDS: {
-    phase: 'archive',
+    phase: 'lasting',
     record: {
-      when: '2022-08-31', type: '淡出报道', source: '北京日报客户端',
-      title: '网络流行语“流行”在当下', url: 'https://xinwen.bjd.com.cn/content/s630ebbc2e4b01fc573cd587c.html',
-      what: '报道把 YYDS 列为当时热度开始减退的例子。'
+      when: '2026-04-05', type: '实际使用', source: '哔哩哔哩',
+      title: '强化版无人山谷YYDS', url: 'https://www.bilibili.com/video/BV1t1D5B1E7c/',
+      what: '作者用「YYDS」夸赞游戏地图。该样本显示这个说法仍有人使用。'
     }
   },
   神马都是浮云: {

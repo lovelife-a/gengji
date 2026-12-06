@@ -51,6 +51,7 @@ for (const item of dictionary.entries) {
 }
 const openEntries = [...openIndex.values()]
 const baseEntries = [...terms, ...openEntries]
+const baseById = new Map(baseEntries.map(entry => [entry.id, entry]))
 const popularCount = terms.filter(term => term.popular).length
 export const baseCount = baseEntries.length
 export const importedCount = openEntries.length
@@ -89,14 +90,26 @@ function recentDiscoveries(catalog, days) {
   return entries.sort((a, b) => b.score - a.score || b.discovery.latest.localeCompare(a.discovery.latest))
 }
 
-export function catalogPage(phase, offset, leads, sentiment, popularOnly = false, isHistorical = () => false, days = 30) {
-  const activeKeys = new Set(leads.map(lead => normalize(lead.term)))
-  const liveKeysInDictionary = leads.filter(lead => openIndex.has(normalize(lead.term))).length
+function mergeEditorial(leads) {
   const supplemental = new Map(leads.map(entry => [normalize(entry.term), entry]))
   const editorial = terms.map(entry => supplemental.get(normalize(entry.term)) ?? entry)
   const editorialKeys = new Set(terms.map(entry => normalize(entry.term)))
   const uniqueAdditions = leads.filter(entry => !editorialKeys.has(normalize(entry.term)))
-  const catalog = [...editorial, ...uniqueAdditions, ...openEntries.filter(entry => !activeKeys.has(normalize(entry.term)))]
+  return [...editorial, ...uniqueAdditions]
+}
+
+export function documentedEntries(leads) {
+  return mergeEditorial(leads).filter(entry => entry.phase !== 'lead')
+}
+
+export function findEntryById(id, leads) {
+  return leads.find(entry => entry.id === id) ?? baseById.get(id)
+}
+
+export function catalogPage(phase, offset, leads, sentiment, popularOnly = false, isHistorical = () => false, days = 30) {
+  const activeKeys = new Set(leads.map(lead => normalize(lead.term)))
+  const liveKeysInDictionary = leads.filter(lead => openIndex.has(normalize(lead.term))).length
+  const catalog = [...mergeEditorial(leads), ...openEntries.filter(entry => !activeKeys.has(normalize(entry.term)))]
     .map(entry => withHistoricalPhase(entry, isHistorical))
   const filterPhase = Object.hasOwn(phases, phase)
   const filterSentiment = Object.hasOwn(sentiments, sentiment)
@@ -152,6 +165,15 @@ const intents = [
 const scanText = entry => normalize([entry.term, entry.gloss, entry.tone, entry.topic, ...(entry.tags ?? [])].filter(Boolean).join(' '))
 const textById = new Map(baseEntries.map(entry => [entry.id, scanText(entry)]))
 const tagSet = new Map(openEntries.map(entry => [entry.id, new Set(entry.tags.map(normalize))]))
+
+export function replyAdvice(query) {
+  const text = normalize(query)
+  if (!/借钱|借款|借给/.test(text) || !/(?:^|想|怎么|如何|帮我|礼貌|委婉)地?(?:拒绝|婉拒)/.test(text)) return
+  return {
+    guidance: '借钱涉及双方的期待，玩梗可能让对方误会。可以直接说明边界。',
+    plainReply: '不好意思，我这次不方便借钱，希望你理解。'
+  }
+}
 
 export function suggestEntries(query, sentiment, reviewed = [], isHistorical = () => false) {
   const text = normalize(query).slice(0, 100)
