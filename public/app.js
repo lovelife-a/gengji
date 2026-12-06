@@ -1,7 +1,7 @@
 import { findTerms, phases, shortKeyword, snapshot, windowStart } from './lexicon.js?v=evidence'
 import { sentiments } from './sentiment.js'
 import { isVideoLink, newestFirst, periods, withinPeriod } from './timeline.js'
-import { evidenceSummaryText, hasPermalink, isUsageRecord, memePath } from './evidence.js'
+import { evidenceSummaryText, hasPermalink, isUsageRecord, memePath, zhihuSearchUrl } from './evidence.js'
 
 const select = selector => document.querySelector(selector)
 const queryInput = select('#query')
@@ -165,7 +165,7 @@ function renderTerm(term, signal, recommendation, keyword) {
     actions.append(page)
   }
   if (!recommendation) {
-    addSearch(actions, term.term, signal, 'zhihu')
+    actions.append(zhihuSearchLink(term.term))
     actions.append(bilibiliLink(keyword || term.term), button('分享这个梗', () => openShare(term.term, term.id), 'small-button'),
       button('投稿用例', () => openSubmission(term.term), 'small-button'))
   }
@@ -229,39 +229,38 @@ function renderBilibili(query, signal, resultTitle) {
   return section
 }
 
+function zhihuSearchLink(term) {
+  const link = sourceLink('去知乎搜', zhihuSearchUrl(term))
+  link.className = 'small-button'
+  link.setAttribute('aria-label', '去知乎搜「' + term + '」（新标签页）')
+  return link
+}
+
 function addSearch(container, query, signal, service) {
-  const examples = service !== 'zhihu'
   const explain = service === 'resolve'
-  const encoded = encodeURIComponent(query)
-  const directSearch = examples ? [sourceLink('打开微博搜索', 'https://s.weibo.com/weibo?q=' + encoded)] :
-    [sourceLink('打开知乎搜索', 'https://www.zhihu.com/search?type=content&q=' + encoded)]
+  const directSearch = () => sourceLink('打开微博搜索', 'https://s.weibo.com/weibo?q=' + encodeURIComponent(query))
   if (query.length > 40) return
-  if (examples && !capabilities.onlineSearch) {
-    container.append(...directSearch)
+  if (!capabilities.onlineSearch) {
+    container.append(directSearch())
     return
   }
   const list = element('div', 'sources source-results')
   list.hidden = true
-  const label = explain ? '查跨平台线索和释义' : examples ? '找更多出处与视频' : '检索知乎线索'
+  const label = explain ? '查跨平台线索和释义' : '找更多出处与视频'
   const search = button(label, async () => {
     search.disabled = true
     list.hidden = false
     list.replaceChildren(element('p', '', '正在搜索公开来源…'))
     try {
-      const { items, gloss, via } = await request('/api/' + service, query, signal)
-      const zhihuStatus = {
-        official: '来自知乎官方搜索。页面日期可能是最后编辑时间。',
-        index: '来自公开索引或已收录资料。可打开知乎原页核对语境。',
-        saved: '来自已收录的知乎原页。'
-      }
+      const { items, gloss } = await request('/api/' + service, query, signal)
       list.replaceChildren(element('p', '', items.length
-        ? examples ? '近 90 天的公开索引结果。部分页面日期是更新时间，请点开原页核对语境。' : zhihuStatus[via]
+        ? '近 90 天的公开索引结果。部分页面日期是更新时间，请点开原页核对语境。'
         : '暂未返回可核对的近期结果。'), ...items.map(sourceRow))
       if (gloss) list.prepend(detail('根据公开线索解读', gloss))
       else if (explain && items.length) list.prepend(element('p', '', '找到了公开线索，现有材料仍不足以确认词义。'))
-      if (!items.length) list.append(...directSearch)
+      if (!items.length) list.append(directSearch())
     } catch {
-      if (!signal.aborted) list.replaceChildren(element('p', '', '在线搜索暂不可用。'), ...directSearch)
+      if (!signal.aborted) list.replaceChildren(element('p', '', '在线搜索暂不可用。'), directSearch())
     } finally {
       search.disabled = false
     }
@@ -282,8 +281,13 @@ function setMode(next, focus = false) {
   select('#recommend-sentiment-group').hidden = !recommendation
   select('#learn-option').hidden = recommendation
   select('#bilibili-note').hidden = recommendation
-  const samples = recommendation ? ['又气又想笑', '想夸朋友厉害', '想委婉地拒绝朋友借钱'] : ['夯爆了', 'YYDS', '斩杀线', '扎啤', '厉娜体']
-  select('#quick').replaceChildren(element('span', '', '试试看'), ...samples.map(sample => button(sample, () => submit(sample, aiEnabled.checked, mode))))
+  const samples = recommendation ? ['又气又想笑', '想夸朋友厉害', '想委婉地拒绝朋友借钱'] : ['夯爆了', 'YYDS', '斩杀线']
+  const quick = select('#quick')
+  quick.replaceChildren(element('span', '', '试试看'), ...samples.map(sample => button(sample, () => submit(sample, aiEnabled.checked, mode))))
+  if (!recommendation) quick.append(button('找梗：又气又想笑', () => {
+    setMode('recommend')
+    submit('又气又想笑', aiEnabled.checked, 'recommend')
+  }))
   if (focus) queryInput.focus()
 }
 
@@ -301,7 +305,8 @@ function showEntries(entries, query, signal, recommendation, label) {
     empty.append(renderBilibili(query, signal, title))
     const actions = element('div', 'result-actions')
     addSearch(actions, query, signal, 'resolve')
-    addSearch(actions, query, signal, 'zhihu')
+    const term = shortKeyword(query)
+    if (term) actions.append(zhihuSearchLink(term))
     actions.append(button('投稿这个梗', () => openSubmission(query), 'small-button'))
     empty.append(actions)
   }

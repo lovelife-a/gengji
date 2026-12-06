@@ -2,6 +2,7 @@ import { dateBounds, localDay, newestFirst, withinPeriod } from './timeline.js'
 
 export const memePath = id => '/meme/' + encodeURIComponent(id)
 export const hasPermalink = entry => !entry.id.startsWith('live:')
+export const zhihuSearchUrl = term => 'https://www.zhihu.com/search?' + new URLSearchParams({ type: 'content', q: term })
 
 const background = new Set(['年度记录', '开放词库', '社区释义', '淡出报道'])
 

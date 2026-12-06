@@ -278,16 +278,6 @@ export function findRecentPosts(value) {
   })
 }
 
-export function findZhihuPosts(value) {
-  const key = normalize(value)
-  const keyword = value.replace(/["“”:\r\n]/g, ' ').trim()
-  return cachedTermSearch('zhihu:' + key, async () => {
-    const posts = await searchPublicPosts('"' + keyword + '" site:zhihu.com', undefined, 8, 6500)
-    const items = posts.filter(post => post.source === '知乎' && mentions(post, key)).slice(0, 6)
-    return { items }
-  }, 45_000)
-}
-
 export function findBilibiliVideos(value) {
   return cachedTermSearch('bilibili:' + value.toLowerCase(), async () => {
     const native = await searchBilibili(value).catch(error => {

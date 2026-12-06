@@ -1,4 +1,4 @@
-import { evidenceSummaryText, hasPermalink, isUsageRecord, memePath } from './public/evidence.js'
+import { evidenceSummaryText, hasPermalink, isUsageRecord, memePath, zhihuSearchUrl } from './public/evidence.js'
 import { phases } from './public/lexicon.js'
 import { sentiments } from './public/sentiment.js'
 import { newestFirst } from './public/timeline.js'
@@ -81,7 +81,7 @@ export function renderMeme(entry, origin) {
       <section class="meme-evidence"><h2>出处与用例时间轴</h2>
         ${evidence || '<p class="reason">暂无可核对的来源。</p>'}
       </section>
-      <div class="result-actions"><a class="primary-action" href="${escape(lookup)}">到梗迹继续查证</a><a href="/coverage">查看年度榜单核验</a></div>
+      <div class="result-actions"><a class="primary-action" href="${escape(lookup)}">到梗迹继续查证</a><a href="${escape(zhihuSearchUrl(entry.term))}" target="_blank" rel="noopener noreferrer">去知乎搜</a><a href="/coverage">查看年度榜单核验</a></div>
     </article>`
   return layout({ title: primaryTitle, description: entry.gloss, canonical: origin + path, indexable: indexableMeme(entry), body })
 }

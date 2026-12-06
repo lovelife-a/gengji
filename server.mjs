@@ -4,7 +4,7 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import { isIP } from 'node:net'
 import { catalogPage, documentedEntries, findEntries, findEntryById, replyAdvice, suggestEntries, withHistoricalPhase, withStableEntryId } from './catalog.mjs'
 import { completion, hasDeepSeek, hasDeepSeekText, publicPost, textCompletion } from './deepseek.mjs'
-import { currentLeads, findBilibiliVideos, findRecentPosts, findZhihuPosts, loadUpdates, publicHistory, refreshUpdates, updateStatus } from './live.mjs'
+import { currentLeads, findBilibiliVideos, findRecentPosts, loadUpdates, publicHistory, refreshUpdates, updateStatus } from './live.mjs'
 import { addSubmission, historicalFilter, loadCommunity, maintainCommunity, recordSearch, reviewDecision, reviewQueue, searchRanking, submissionEntries, submissionStatus } from './community.mjs'
 import { timelineFeed } from './timeline.mjs'
 import { normalize, shortKeyword, terms } from './public/lexicon.js'
@@ -249,13 +249,12 @@ async function zhihuEvidence(query) {
     }
   }
   const saved = lookupExact(query)?.evidence.filter(item => publicPost(item.url)?.source === '知乎') ?? []
-  const indexed = hasDeepSeek ? await findZhihuPosts(query).catch(() => ({ items: [] })) : { items: [] }
   const sources = new Map()
-  for (const item of [...saved, ...indexed.items]) {
+  for (const item of saved) {
     const identity = publicPost(item.url).identity
     if (!sources.has(identity)) sources.set(identity, item)
   }
-  return { items: [...sources.values()].slice(0, 6), via: sources.size > saved.length ? 'index' : 'saved' }
+  return { items: [...sources.values()].slice(0, 6), via: 'saved' }
 }
 
 await Promise.all([loadCommunity(), loadUpdates()])
