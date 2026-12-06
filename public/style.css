@@ -159,6 +159,7 @@ h2 { font-size: 1.7rem; line-height: 1.25; letter-spacing: -.04em; }
 .result h2 { font-size: 2rem; margin: 10px 0; }
 .result h3 { font-size: 1rem; margin-bottom: 6px; }
 .reason { margin-top: 10px; color: var(--muted); font-size: .94rem; }
+.receipt-status { margin-block: 12px; padding: 9px 13px; border-left: 2px solid var(--line); color: var(--muted); font-size: .9rem; overflow-wrap: anywhere; }
 .details { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 18px 0; }
 .detail { padding: 13px 15px; border-radius: 12px; background: #f8f4fd; }
 .detail p { color: #554667; }

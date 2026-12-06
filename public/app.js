@@ -577,24 +577,24 @@ function openSubmission(term = '') {
 }
 
 async function showSubmissionStatus(id) {
-  openSubmission()
-  submissionForm.hidden = true
-  const status = select('#submission-status')
+  const status = select('#receipt-status')
+  if (location.hash === '#archive') select('#archive').prepend(status)
+  status.hidden = false
   status.textContent = '正在查看投稿进度…'
   try {
     const response = await fetch('/api/submission-status?' + new URLSearchParams({ id }))
     const receipt = await response.json()
-    if (!submissionDialog.open || !submissionForm.hidden) return
     const labels = { pending: '待审核', accepted: '已收录', dismissed: '已结束审核，本次未收录' }
     status.textContent = response.ok ? '「' + receipt.term + '」' + labels[receipt.status] : receipt.message
     if (response.ok && receipt.status === 'accepted') {
       const link = new URL('/', location.origin)
       link.searchParams.set('term', receipt.term)
-      const next = sourceLink('查看词条', link.href)
+      const next = element('a', '', '查看词条')
+      next.href = link.href
       status.append(' · ', next)
     }
   } catch {
-    if (submissionDialog.open && submissionForm.hidden) status.textContent = '暂时无法查看投稿进度。'
+    status.textContent = '暂时无法查看投稿进度。'
   }
 }
 
