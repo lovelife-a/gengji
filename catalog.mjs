@@ -204,8 +204,9 @@ export function suggestEntries(query, sentiment, reviewed = [], isHistorical = (
   }
   const reviewedKeys = new Set(reviewed.map(entry => normalize(entry.term)))
   const corpus = [...reviewed, ...baseEntries.filter(entry => !reviewedKeys.has(normalize(entry.term)))]
-  const filterSentiment = Object.hasOwn(sentiments, sentiment)
-  const entries = corpus.filter(entry => (!filterSentiment || entry.sentiment === sentiment) && !isHistorical(entry))
+  const desiredSentiment = Object.hasOwn(sentiments, sentiment) ? sentiment
+    : /^(?:我?想|怎么|如何|帮我|我?要)夸/.test(text) ? 'positive' : undefined
+  const entries = corpus.filter(entry => (!desiredSentiment || entry.sentiment === desiredSentiment) && !isHistorical(entry))
   return entries.map(entry => {
     const searchable = (entry.reviewedOn ? undefined : textById.get(entry.id)) ?? scanText(entry)
     const tags = tagSet.get(entry.id)
