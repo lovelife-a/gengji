@@ -1,4 +1,4 @@
-import { evidenceSummaryText, hasPermalink, memePath } from './public/evidence.js'
+import { evidenceSummaryText, hasPermalink, isUsageRecord, memePath } from './public/evidence.js'
 import { phases } from './public/lexicon.js'
 import { sentiments } from './public/sentiment.js'
 import { newestFirst } from './public/timeline.js'
@@ -50,12 +50,19 @@ function evidenceRow(item) {
     ${item.what ? `<p>${escape(item.what)}</p>` : ''}</li>`
 }
 
+function evidenceGroup(title, items) {
+  const rows = items.map(evidenceRow).join('')
+  return rows ? `<h3>${title}</h3><ul class="sources meme-sources">${rows}</ul>` : ''
+}
+
 export function renderMeme(entry, origin) {
   const path = memePath(entry.id)
   const primaryTitle = entry.term + '是什么意思'
   const aliases = entry.aliases?.filter(alias => alias !== entry.term) ?? []
   const lookup = '/?' + new URLSearchParams({ term: entry.term })
-  const evidence = [...entry.evidence].sort(newestFirst).map(evidenceRow).join('')
+  const sources = [...entry.evidence].sort(newestFirst)
+  const evidence = evidenceGroup('用例与传播记录', sources.filter(isUsageRecord)) +
+    evidenceGroup('榜单与背景资料', sources.filter(item => !isUsageRecord(item)))
   const phase = phases[entry.phase]
   const detail = (label, content) => content ? `<div class="detail"><h2>${label}</h2><p>${escape(content)}</p></div>` : ''
   const body = `
@@ -72,7 +79,7 @@ export function renderMeme(entry, origin) {
         <p class="reason">年度榜单、词典释义和淡出报道单独列出。样本量反映本站找到的记录。</p>
       </section>
       <section class="meme-evidence"><h2>出处与用例时间轴</h2>
-        ${evidence ? `<ul class="sources meme-sources">${evidence}</ul>` : '<p class="reason">暂无可核对的来源。</p>'}
+        ${evidence || '<p class="reason">暂无可核对的来源。</p>'}
       </section>
       <div class="result-actions"><a class="primary-action" href="${escape(lookup)}">到梗迹继续查证</a><a href="/coverage">查看年度榜单核验</a></div>
     </article>`

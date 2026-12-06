@@ -2,7 +2,7 @@ import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import { isIP } from 'node:net'
-import { catalogPage, documentedEntries, findEntries, findEntryById, replyAdvice, suggestEntries, withHistoricalPhase } from './catalog.mjs'
+import { catalogPage, documentedEntries, findEntries, findEntryById, replyAdvice, suggestEntries, withHistoricalPhase, withStableEntryId } from './catalog.mjs'
 import { completion, hasDeepSeek, publicPost } from './deepseek.mjs'
 import { currentLeads, findBilibiliVideos, findRecentPosts, findZhihuPosts, loadUpdates, publicHistory, refreshUpdates, updateStatus } from './live.mjs'
 import { addSubmission, historicalFilter, loadCommunity, maintainCommunity, recordSearch, reviewDecision, reviewQueue, searchRanking, submissionEntries, submissionStatus } from './community.mjs'
@@ -89,7 +89,7 @@ function setReviewSession(response, remember) {
 }
 
 function supplementalTerms() {
-  return [...new Map([...submissionEntries(), ...currentLeads()].map(entry => [normalize(entry.term), entry])).values()]
+  return [...new Map([...submissionEntries(), ...currentLeads()].map(entry => [normalize(entry.term), withStableEntryId(entry)])).values()]
 }
 
 function lookupExact(text) {
@@ -410,7 +410,8 @@ const server = createServer(async (request, response) => {
     const advice = replyAdvice(query)
     if (advice) return json(response, 200, { entries: [], ...advice })
     if (path === '/api/recommend') {
-      return json(response, 200, { entries: suggestEntries(query, sentiment, submissionEntries(), historicalFilter()).slice(0, 5) })
+      const entries = suggestEntries(query, sentiment, submissionEntries().map(withStableEntryId), historicalFilter())
+      return json(response, 200, { entries: entries.slice(0, 5) })
     }
   }
   const biliKeyword = path === '/api/bilibili' ? shortKeyword(query) : null
@@ -440,7 +441,7 @@ const server = createServer(async (request, response) => {
       return json(response, 200, path === '/api/resolve' ? await resolvePublicTerm(query) : { items: await findRecentPosts(query) })
     }
     if (path === '/api/interpret') return json(response, 200, await interpret(query, matches))
-    const candidates = suggestEntries(query, sentiment, submissionEntries(), historicalFilter())
+    const candidates = suggestEntries(query, sentiment, submissionEntries().map(withStableEntryId), historicalFilter())
     return json(response, 200, await rerank(query, candidates))
   } catch (error) {
     if (biliKeyword) {

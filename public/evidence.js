@@ -5,10 +5,12 @@ export const hasPermalink = entry => !entry.id.startsWith('live:')
 
 const background = new Set(['年度记录', '开放词库', '社区释义', '淡出报道'])
 
+export const isUsageRecord = item => !background.has(item.type)
+
 export function evidenceSummary(sources, today = localDay()) {
   const dated = sources.filter(item => {
     const date = dateBounds(item.when)
-    return date && date.start <= today && !background.has(item.type)
+    return date && date.start <= today && isUsageRecord(item)
   }).sort(newestFirst)
   const recent = new Map(dated.filter(item => withinPeriod(item.when, 365, today)).map(item => [item.url, item]))
   return {

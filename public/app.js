@@ -1,7 +1,7 @@
 import { findTerms, phases, shortKeyword, snapshot, windowStart } from './lexicon.js?v=evidence'
 import { sentiments } from './sentiment.js'
 import { isVideoLink, newestFirst, periods, withinPeriod } from './timeline.js'
-import { evidenceSummaryText, hasPermalink, memePath } from './evidence.js'
+import { evidenceSummaryText, hasPermalink, isUsageRecord, memePath } from './evidence.js'
 
 const select = selector => document.querySelector(selector)
 const queryInput = select('#query')
@@ -113,8 +113,9 @@ function renderEvidence(sources) {
       return
     }
     for (const [title, sourceItems] of [
-      ['出处与传播记录', visible.filter(item => !isVideoLink(item.url))],
-      ['相关视频', visible.filter(item => isVideoLink(item.url))]
+      ['出处与传播记录', visible.filter(item => isUsageRecord(item) && !isVideoLink(item.url))],
+      ['相关视频', visible.filter(item => isUsageRecord(item) && isVideoLink(item.url))],
+      ['榜单与背景资料', visible.filter(item => !isUsageRecord(item))]
     ]) {
       if (!sourceItems.length) continue
       const list = element('div', 'sources')

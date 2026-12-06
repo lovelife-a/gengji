@@ -102,8 +102,21 @@ export function documentedEntries(leads) {
   return mergeEditorial(leads).filter(entry => entry.phase !== 'lead')
 }
 
+export function withStableEntryId(entry) {
+  const key = normalize(entry.term)
+  const original = keyed.get(key)
+  return original && original.id !== entry.id && normalize(original.term) === key
+    ? { ...entry, id: original.id }
+    : entry
+}
+
 export function findEntryById(id, leads) {
-  return leads.find(entry => entry.id === id) ?? baseById.get(id)
+  const exact = leads.find(entry => entry.id === id)
+  if (exact) return exact
+  const original = baseById.get(id)
+  const replacement = leads.find(entry => entry.reviewedOn && (id === 'community:' + normalize(entry.term) ||
+    (original?.dictionary && normalize(entry.term) === normalize(original.term))))
+  return replacement ?? original
 }
 
 export function catalogPage(phase, offset, leads, sentiment, popularOnly = false, isHistorical = () => false, days = 30) {
@@ -194,7 +207,7 @@ export function suggestEntries(query, sentiment, reviewed = [], isHistorical = (
   const filterSentiment = Object.hasOwn(sentiments, sentiment)
   const entries = corpus.filter(entry => (!filterSentiment || entry.sentiment === sentiment) && !isHistorical(entry))
   return entries.map(entry => {
-    const searchable = textById.get(entry.id) ?? scanText(entry)
+    const searchable = (entry.reviewedOn ? undefined : textById.get(entry.id)) ?? scanText(entry)
     const tags = tagSet.get(entry.id)
     let points = preferred.get(normalize(entry.term)) ?? 0
     if (searchable.includes(text)) points += 15
