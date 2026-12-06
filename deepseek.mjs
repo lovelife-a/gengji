@@ -1,6 +1,7 @@
-export const hasDeepSeek = Boolean(process.env.DEEPSEEK_API_KEY)
+export const hasDeepSeek = process.env.GENGJI_ENABLE_PAID_AI === '1' && Boolean(process.env.DEEPSEEK_API_KEY)
 
 async function call(path, body, timeout) {
+  if (!hasDeepSeek) throw new Error('Paid DeepSeek API is disabled')
   const response = await fetch('https://api.deepseek.com' + path, {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + process.env.DEEPSEEK_API_KEY, 'Content-Type': 'application/json' },

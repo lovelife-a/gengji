@@ -550,6 +550,9 @@ get('/api/capabilities').then(flags => {
   capabilities = flags
   select('#ai-option').hidden = !flags.ai
   select('#review-link').hidden = !flags.localReview
+  if (flags.onlineSearch) {
+    select('#bilibili-note').append('直连失败或没有匹配结果时，通过 DeepSeek 公开索引补查。')
+  }
 }).catch(() => {})
 periodOptions(updateRange)
 updateRange.value = '30'
