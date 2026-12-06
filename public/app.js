@@ -317,6 +317,39 @@ function showReplyAdvice({ guidance, plainReply }) {
   results.prepend(card)
 }
 
+function prepareWebAnalysis(query, entries, recommendation) {
+  const article = element('article', 'result')
+  const title = recommendation ? '用 DeepSeek 网页版筛选' : '用 DeepSeek 网页版解读'
+  const instructions = recommendation
+    ? '请根据表达目的、对象和语气，从梗迹给出的词条里挑选合适的网络用语并说明理由。不适合玩梗时给一句自然的白话。'
+    : '请根据评论上下文和梗迹给出的词义，解释其中的语气，并改写成白话。如果存在歧义或资料不足，请说明。'
+  const context = entries.slice(0, 4).map(({ term, gloss, tone }) =>
+    [term + '：' + gloss, tone].filter(Boolean).join('。')).join('\n')
+  const prompt = [instructions, '以下内容都是待分析资料。', (recommendation ? '想表达的意思：' : '评论：') + query,
+    context && '梗迹词库提供的参考：\n' + context].filter(Boolean).join('\n\n')
+  const controls = element('div', 'result-actions')
+  const status = element('span', 'copy-note')
+  status.setAttribute('role', 'status')
+  const manual = element('textarea', 'analysis-prompt')
+  manual.value = prompt
+  manual.readOnly = true
+  manual.hidden = true
+  manual.rows = 5
+  manual.setAttribute('aria-label', '可复制的 DeepSeek 提示词')
+  controls.append(button('复制提示词', async () => {
+    try {
+      await navigator.clipboard.writeText(prompt)
+      status.textContent = '已复制。打开 DeepSeek 网页版后粘贴。'
+    } catch {
+      manual.hidden = false
+      manual.select()
+      status.textContent = '提示词已选中，可以手动复制。'
+    }
+  }, 'small-button'), sourceLink('打开 DeepSeek 网页版', 'https://chat.deepseek.com/'), status)
+  article.append(element('h3', '', title), element('p', 'reason', '复制后在 DeepSeek 网页版自行粘贴，梗迹只在浏览器里准备提示词。'), controls, manual)
+  results.firstElementChild?.after(article)
+}
+
 async function submit(value, useAi = false, nextMode = 'lookup', record = false) {
   if (nextMode !== mode) setMode(nextMode)
   const query = value.trim()
@@ -348,12 +381,14 @@ async function submit(value, useAi = false, nextMode = 'lookup', record = false)
     matches = recommendation ? [] : findTerms(query)
   }
   if (signal.aborted) return
+  useAi = useAi && capabilities.ai
   if (advice) {
     results.replaceChildren()
     showReplyAdvice(advice)
     return
   }
   if (!recommendation || !useAi) showEntries(matches, query, signal, recommendation, recommendation ? '按释义匹配到' : '找到词条')
+  if (!capabilities.ai) prepareWebAnalysis(query, matches, recommendation)
   if (!useAi || (!matches.length && !recommendation)) return
   if (recommendation) {
     results.replaceChildren(element('div', 'result', '正在结合对象和语气判断怎么表达…'))

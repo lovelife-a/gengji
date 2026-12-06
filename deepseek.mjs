@@ -1,4 +1,5 @@
-export const hasDeepSeek = process.env.GENGJI_ENABLE_PAID_AI === '1' && Boolean(process.env.DEEPSEEK_API_KEY)
+export const hasDeepSeek = Boolean(process.env.DEEPSEEK_API_KEY)
+export const hasDeepSeekText = hasDeepSeek && process.env.GENGJI_ENABLE_PAID_TEXT_AI === '1'
 
 async function call(path, body, timeout) {
   if (!hasDeepSeek) throw new Error('Paid DeepSeek API is disabled')
@@ -24,6 +25,11 @@ export async function completion(system, data, maxTokens = 450) {
     ]
   }, 18000)
   return JSON.parse(result.choices[0].message.content)
+}
+
+export function textCompletion(system, data, maxTokens) {
+  if (!hasDeepSeekText) throw new Error('Paid user text analysis is disabled')
+  return completion(system, data, maxTokens)
 }
 
 function publishedDate(date) {

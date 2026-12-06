@@ -37,8 +37,8 @@
 | --- | --- |
 | `PORT` | Node 服务端口，默认 4173 |
 | `HOST` | 监听地址，默认 127.0.0.1。容器部署时可设为 0.0.0.0 |
-| `DEEPSEEK_API_KEY` | 可选。供明确启用的 DeepSeek API 调用使用 |
-| `GENGJI_ENABLE_PAID_AI` | 默认关闭。设为 `1` 且配有 API Key 时，启用按量计费的 AI 解读、推荐筛选、公开网页检索和定时更新 |
+| `DEEPSEEK_API_KEY` | 可选。供查词兜底、公开网页检索和定时更新使用 |
+| `GENGJI_ENABLE_PAID_TEXT_AI` | 默认关闭。设为 `1` 且配有 API Key 时开启站内付费语境解读和推荐筛选。关闭时，可用浏览器生成提示词并手动粘贴到 DeepSeek 网页版 |
 | `DEEPSEEK_MODEL` | 可选。默认 deepseek-flash |
 | `ZHIHU_ACCESS_SECRET` | 可选。开启官方知乎搜索，凭证从知乎开发者平台获取 |
 | `GENGJI_PUBLIC_ORIGIN` | 可选。部署后的标准站点地址，供词条 canonical、站点地图和 API 使用。Railway 上默认使用服务域名 |
