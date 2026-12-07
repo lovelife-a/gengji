@@ -501,17 +501,17 @@ function renderUpdateCards() {
     const content = element('div', 'time-content')
     if (item.term) content.append(button(item.term, () => submit(item.term), 'time-term'))
     const link = sourceLink(item.title, item.url)
-    content.append(link, element('span', 'source-meta', [item.source, isVideoLink(item.url) ? '视频' : item.type].filter(Boolean).join(' · ')))
+    const origin = item.automatic ? '自动发现 · 出处日期 ' + item.sourceDate : '已收录出处'
+    content.append(link, element('span', 'source-meta', [item.source, origin].filter(Boolean).join(' · ')))
     row.append(content)
     return row
   })
-  if (!records.length) records.push(element('p', 'update-status', '这个时间段暂无符合来源条件的公开记录。'))
+  if (!records.length) records.push(element('p', 'update-status', '这个时间段内，当前来源暂无梗记录。'))
   select('#update-cards').replaceChildren(...records)
   select('#more-time-records').hidden = visibleDates >= timeline.items.length
-  const sample = timeline.total > timeline.items.length ? ' · 分段选取 ' + timeline.items.length + ' 条展示' : ''
-  const todayStatus = timeline.items[0]?.when === timeline.to ? '' : ' · 当天暂无符合筛选的记录'
+  const sample = timeline.total > timeline.items.length ? ' · 展示最近 ' + timeline.items.length + ' 条' : ''
   select('#timeline-summary').textContent = timeline.from + ' 至 ' + timeline.to + ' · ' +
-    timeline.total + ' 条有日期的来源记录' + sample + todayStatus
+    timeline.total + ' 个梗' + sample
   select('#ranking-period').textContent = periods[timeline.days] + ' · 有效查词次数'
   select('#ranking-empty').hidden = Boolean(ranking.length)
   select('#search-ranking').replaceChildren(...ranking.map(({ term, count }) => {
@@ -530,18 +530,15 @@ async function displayUpdates() {
     const update = await get('/api/updates?' + params, { signal })
     if (signal.aborted) return
     const interval = update.interval ? ' · 每 ' + update.interval + ' 分钟复查' : ''
-    const checked = update.lastSuccess ? '最近查找 ' + dateTime.format(new Date(update.lastSuccess)) : ''
+    const checked = update.lastSuccess ? '上次自动检查 ' + dateTime.format(new Date(update.lastSuccess)) : ''
+    const discoveries = update.newDiscoveries === null ? '' : '本轮新增 ' + update.newDiscoveries + ' 个梗'
     const status = {
-      checking: '正在查找近期用例…', retry: '本轮查询暂不可用', waiting: '等待首次查询', current: checked
+      checking: '正在检查新梗…', retry: '本轮查询暂不可用', waiting: '等待首次查询', current: checked
     }
-    const platformsWithMatches = new Set([
-      ...update.posts.map(item => item.source),
-      ...update.leads.flatMap(term => term.evidence.map(source => source.source))
-    ])
     select('#update-status').textContent = !update.onlineSearch
       ? '在线检索未配置'
       : [status[update.status], update.status === 'retry' ? checked : '',
-        platformsWithMatches.size ? '当前匹配 ' + platformsWithMatches.size + ' 个来源' : ''].filter(Boolean).join(' · ') + interval
+        update.status === 'current' ? discoveries : ''].filter(Boolean).join(' · ') + interval
     latestUpdate = update
     if (updatePlatform.options.length === 1) {
       for (const platform of update.platforms) updatePlatform.add(new Option(platform, platform))

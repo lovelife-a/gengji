@@ -56,6 +56,10 @@ const popularCount = terms.filter(term => term.popular).length
 export const baseCount = baseEntries.length
 export const importedCount = openEntries.length
 
+export function knownCatalogEntry(key) {
+  return keyed.get(key) ?? openIndex.get(key)
+}
+
 function abbreviate({ id, term, phase, gloss, dictionary, sentiment, discovery }) {
   return { id, term, phase, gloss, dictionary, sentiment, discovery }
 }

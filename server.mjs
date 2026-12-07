@@ -4,7 +4,7 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import { isIP } from 'node:net'
 import { catalogPage, documentedEntries, findEntries, findEntryById, replyAdvice, suggestEntries, withHistoricalPhase, withStableEntryId } from './catalog.mjs'
 import { completion, hasDeepSeek, hasDeepSeekText, publicPost, textCompletion } from './deepseek.mjs'
-import { currentLeads, findBilibiliVideos, findRecentPosts, loadUpdates, publicHistory, refreshUpdates, updateStatus } from './live.mjs'
+import { currentLeads, findBilibiliVideos, findRecentPosts, loadUpdates, publicHistory, refreshUpdates, timelineDiscoveries, updateStatus } from './live.mjs'
 import { addSubmission, historicalFilter, loadCommunity, maintainCommunity, recordSearch, reviewDecision, reviewQueue, searchRanking, submissionEntries, submissionStatus } from './community.mjs'
 import { timelineFeed } from './timeline.mjs'
 import { normalize, shortKeyword, terms } from './public/lexicon.js'
@@ -340,11 +340,9 @@ const server = createServer(async (request, response) => {
     const updates = updateStatus()
     const days = [7, 30, 365].find(period => String(period) === params.get('days')) ?? 30
     const source = params.get('source')
-    const indexedTerms = [...new Map([...terms, ...supplementalTerms()]
-      .map(term => [normalize(term.term), term])).values()]
     return json(response, 200, {
       ...updates,
-      timeline: timelineFeed(days, updates.platforms.includes(source) ? source : null, indexedTerms, publicHistory()),
+      timeline: timelineFeed(days, updates.platforms.includes(source) ? source : null, [...terms, ...submissionEntries()], timelineDiscoveries()),
       ranking: searchRanking(days)
     })
   }
