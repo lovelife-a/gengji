@@ -509,8 +509,9 @@ function renderUpdateCards() {
   select('#update-cards').replaceChildren(...records)
   select('#more-time-records').hidden = visibleDates >= timeline.items.length
   const sample = timeline.total > timeline.items.length ? ' · 分段选取 ' + timeline.items.length + ' 条展示' : ''
+  const todayStatus = timeline.items[0]?.when === timeline.to ? '' : ' · 当天暂无符合筛选的记录'
   select('#timeline-summary').textContent = timeline.from + ' 至 ' + timeline.to + ' · ' +
-    timeline.total + ' 条有日期的来源记录' + sample
+    timeline.total + ' 条有日期的来源记录' + sample + todayStatus
   select('#ranking-period').textContent = periods[timeline.days] + ' · 有效查词次数'
   select('#ranking-empty').hidden = Boolean(ranking.length)
   select('#search-ranking').replaceChildren(...ranking.map(({ term, count }) => {

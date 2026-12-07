@@ -299,13 +299,17 @@ const server = createServer(async (request, response) => {
       return sendPage(request, response, 200, 'text/html', renderMeme(withHistoricalPhase(entry, historicalFilter()), canonicalOrigin))
     }
   }
-  if (request.method === 'GET' && Object.hasOwn(files, path)) {
+  if ((request.method === 'GET' || request.method === 'HEAD') && Object.hasOwn(files, path)) {
     const [filename, type] = files[path]
     try {
       const content = await readFile(new URL('./public/' + filename, import.meta.url))
       const contentType = type.startsWith('text/') ? type + '; charset=utf-8' : type
-      response.writeHead(200, { 'Content-Type': contentType, 'Cache-Control': 'no-store' })
-      response.end(content)
+      response.writeHead(200, {
+        'Content-Type': contentType,
+        'Content-Length': content.length,
+        'Cache-Control': 'no-store'
+      })
+      response.end(request.method === 'HEAD' ? undefined : content)
     } catch {
       json(response, 500, { error: 'Asset unavailable' })
     }
