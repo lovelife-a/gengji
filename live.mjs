@@ -5,7 +5,7 @@ import { normalize, terms } from './public/lexicon.js'
 import { classifySentiment } from './public/sentiment.js'
 import { firstDay, isVideoLink, localDay, newestFirst } from './public/timeline.js'
 import { discoveryCandidates, submissionEntries } from './community.mjs'
-import { searchBilibili } from './bilibili.mjs'
+import { searchBilibili, searchBilibiliRecentVideos } from './bilibili.mjs'
 
 const directory = resolve(process.env.GENGJI_DATA_DIR ?? '.gengji')
 const statePath = resolve(directory, 'updates.json')
@@ -143,12 +143,27 @@ async function collect(queries, since, count) {
   return spreadSources(uniquePosts(batches.flatMap(batch => batch.status === 'fulfilled' ? batch.value : [])))
 }
 
+async function recentBilibiliPosts(rechecks) {
+  const batches = await Promise.allSettled([
+    searchBilibiliRecentVideos('什么梗').then(videos => videos
+      .filter(video => /什么梗|啥梗|梗的由来|梗的出处/.test(video.title)).slice(0, 2)),
+    ...rechecks.map(async entry => {
+      const videos = await searchBilibiliRecentVideos(entry.term)
+      const aliases = [entry.term, ...entry.aliases].map(normalize).filter(alias => alias.length >= 3)
+      return videos.filter(video => aliases.some(alias => normalize(video.title).includes(alias))).slice(0, 1)
+        .map(video => ({ ...video, term: entry.term }))
+    })
+  ])
+  return batches.flatMap(batch => batch.status === 'fulfilled' ? batch.value : [])
+}
+
 async function discover() {
   const today = localDay()
   const since = firstDay(sinceDays + 1, today)
   const yesterday = firstDay(2, today)
   const slot = Math.floor(Date.now() / (refreshMinutes * 60_000))
   const recheck = termsToRecheck[slot % termsToRecheck.length]
+  const secondRecheck = termsToRecheck[(slot + 1) % termsToRecheck.length]
   const queries = [
     '热梗 ("什么梗" OR "梗指南" OR "二创") site:bilibili.com/video after:' + yesterday,
     '网络热梗 ("什么梗" OR "玩梗") (site:douyin.com OR site:kuaishou.com OR site:weibo.com OR site:xiaohongshu.com OR site:zhihu.com) after:' + yesterday,
@@ -171,12 +186,13 @@ async function discover() {
     const key = normalize(item.term)
     return !curatedByKey.has(key) && !submitted.has(key) && !leads.has(key)
   }).slice(0, 3)
-  const [prioritized, [broad]] = await Promise.all([
+  const [prioritized, [broad], videos] = await Promise.all([
     Promise.allSettled(demand.map(item => findRecentPosts(item.term))),
-    Promise.allSettled([collect(queries, since, 8)])
+    Promise.allSettled([collect(queries, since, 8)]),
+    recentBilibiliPosts([recheck, secondRecheck])
   ])
   const demanded = prioritized.flatMap(item => item.status === 'fulfilled' ? item.value : []).filter(item => item.when >= since)
-  if (broad.status === 'rejected' && !demanded.length) throw broad.reason
+  if (broad.status === 'rejected' && !demanded.length && !videos.length) throw broad.reason
   const items = uniquePosts([...demanded, ...(broad.status === 'fulfilled' ? broad.value : [])]).sort(newestFirst)
   if (items.length) {
     const batch = items.slice(0, 50)
@@ -189,7 +205,11 @@ async function discover() {
         sources: batch.map(({ title, snippet, when, source }, index) => ({ index, title, snippet, when, source }))
       },
       2800
-    )
+    ).catch(error => {
+      if (!videos.length) throw error
+      console.warn('Could not extract recent terms; keeping Bilibili videos:', error.name)
+      return {}
+    })
     for (const candidate of (Array.isArray(result.entries) ? result.entries : []).slice(0, 16)) {
       if (typeof candidate?.term !== 'string' || typeof candidate.gloss !== 'string' || !Array.isArray(candidate.sources)) continue
       const key = normalize(candidate.term.trim())
@@ -221,8 +241,8 @@ async function discover() {
     schema: stateSchema,
     lastSuccess: new Date().toISOString(),
     leads: [...leads.values()].sort((a, b) => b.evidence[0].when.localeCompare(a.evidence[0].when)).slice(0, 100),
-    posts: spreadSources(uniquePosts([...items, ...state.posts])
-      .filter(post => post.when >= since && /什么梗|啥梗|热梗|网梗|梗百科|玩梗|流行语|流行说法|二创|句号|模仿/.test(post.title))
+    posts: spreadSources(uniquePosts([...videos, ...items, ...state.posts])
+      .filter(post => post.when >= since && (post.published || /什么梗|啥梗|热梗|网梗|梗百科|玩梗|流行语|流行说法|二创|句号|模仿/.test(post.title)))
       .sort((a, b) => b.when.localeCompare(a.when))).slice(0, 36)
   }
   next.history = retainHistory(next.leads, next.posts)
@@ -231,6 +251,7 @@ async function discover() {
   await writeFile(temp, JSON.stringify(next), 'utf8')
   await rename(temp, statePath)
   state = next
+  console.info('Timeline refresh completed:', today, 'Bilibili videos published today:', videos.filter(video => video.when === today).length)
 }
 
 export function refreshUpdates() {

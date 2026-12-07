@@ -1,5 +1,6 @@
 import { publicPost } from './deepseek.mjs'
 import { normalize } from './public/lexicon.js'
+import { localDay } from './public/timeline.js'
 
 const searchPage = 'https://search.bilibili.com/all'
 const entities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' }
@@ -45,4 +46,36 @@ export async function searchBilibili(keyword) {
   const response = await fetch(url, { signal: AbortSignal.timeout(6500), redirect: 'error' })
   if (!response.ok) throw new Error('Bilibili HTTP ' + response.status)
   return parseBilibiliVideos(await response.text(), keyword)
+}
+
+export async function searchBilibiliRecentVideos(keyword) {
+  const url = new URL('/video', searchPage)
+  url.searchParams.set('keyword', keyword)
+  url.searchParams.set('order', 'pubdate')
+  const response = await fetch(url, { signal: AbortSignal.timeout(6500), redirect: 'error' })
+  if (!response.ok) throw new Error('Bilibili HTTP ' + response.status)
+
+  const html = await response.text()
+  // Public search embeds video IDs, titles and publish times in its initial page data.
+  const rows = html.matchAll(/\bbvid:"(BV[\da-z]{10})",title:("(?:\\.|[^"\\])*")(?:(?!\bbvid:)[^\r\n]){0,1000}?\bpubdate:(\d{10})\b/gi)
+  const videos = new Map()
+  const now = Date.now()
+  const today = localDay(new Date(now))
+  const since = localDay(new Date(now - 86_400_000))
+  for (const [, id, encodedTitle, seconds] of rows) {
+    const published = Number(seconds) * 1000
+    if (published > now || videos.has(id)) continue
+    const when = localDay(new Date(published))
+    if (when < since || when > today) continue
+    let title
+    try {
+      title = decodeHtml(JSON.parse(encodedTitle).replace(/<[^>]*>/g, '')).trim().slice(0, 155)
+    } catch {
+      continue
+    }
+    if (!title) continue
+    const post = publicPost('https://www.bilibili.com/video/' + id)
+    videos.set(id, { ...post, title, when, published, type: '近期公开视频' })
+  }
+  return [...videos.values()].sort((a, b) => b.published - a.published)
 }
