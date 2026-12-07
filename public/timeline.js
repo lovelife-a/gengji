@@ -35,8 +35,13 @@ export function newestFirst(a, b) {
 }
 
 export function isVideoLink(link) {
-  if (!URL.canParse(link)) return false
-  const { hostname, pathname, protocol } = new URL(link)
+  let url
+  try {
+    url = new URL(link)
+  } catch {
+    return false
+  }
+  const { hostname, pathname, protocol } = url
   if (protocol !== 'https:') return false
   const on = domain => hostname === domain || hostname.endsWith('.' + domain)
   return (on('bilibili.com') || on('douyin.com') || on('kuaishou.com')) && /\/(?:video|short-video)\//.test(pathname) ||
