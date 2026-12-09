@@ -82,7 +82,7 @@ export function searchRanking(days) {
   const start = firstDay(days)
   return Object.values(data.counters).filter(record => record.known)
     .map(record => ({ term: record.term, count: countSince(record, start) }))
-    .filter(record => record.count).sort((a, b) => b.count - a.count || a.term.localeCompare(b.term, 'zh-CN')).slice(0, 8)
+    .filter(record => record.count).sort((a, b) => b.count - a.count || a.term.localeCompare(b.term, 'zh-CN')).slice(0, 20)
 }
 
 export function submissionEntries() {
